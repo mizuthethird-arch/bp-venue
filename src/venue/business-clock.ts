@@ -60,6 +60,12 @@ export function madridClock(at: Date): VenueClock {
   };
 }
 
+/** The business date `days` after (or before) a YYYY-MM-DD date. */
+export function shiftDate(date: string, days: number): string {
+  const [y = 0, m = 1, d = 1] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
 function toMinutes(hhmm: string): number {
   const [h = 0, m = 0] = hhmm.split(':').map(Number);
   return h * 60 + m;

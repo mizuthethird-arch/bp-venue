@@ -3,7 +3,13 @@ import type { AuditLogger } from '../audit/audit-logger.js';
 import type { DbPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
 import type { EventHub } from '../realtime/event-hub.js';
-import { formatMadridIso, isOpenAt, madridClock, madridInstant } from './business-clock.js';
+import {
+  formatMadridIso,
+  isOpenAt,
+  madridClock,
+  madridInstant,
+  shiftDate,
+} from './business-clock.js';
 import {
   endOpenPauses,
   findHours,
@@ -52,11 +58,6 @@ interface OpenSession {
   /** The business date the session belongs to, as YYYY-MM-DD. */
   date: string;
   hours: HoursRecord;
-}
-
-function shiftDate(date: string, days: number): string {
-  const [y = 0, m = 1, d = 1] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
 function runsPastMidnight(hours: HoursRecord): boolean {
