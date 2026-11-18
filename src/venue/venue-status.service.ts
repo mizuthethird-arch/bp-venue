@@ -154,15 +154,20 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
           staffId,
           at,
         });
+        await audit.record(
+          { type: 'venue.pause', venueId, staffId, duration: input.duration },
+          conn,
+        );
       });
-      audit.record({ type: 'venue.pause', staffId, duration: input.duration });
       return publish(venueId, at);
     },
 
     async resume(venueId, staffId) {
       const at = now();
-      await endOpenPauses(pool, venueId, staffId, at);
-      audit.record({ type: 'venue.resume', staffId });
+      await withTransaction(pool, async (conn) => {
+        await endOpenPauses(conn, venueId, staffId, at);
+        await audit.record({ type: 'venue.resume', venueId, staffId }, conn);
+      });
       return publish(venueId, at);
     },
   };
