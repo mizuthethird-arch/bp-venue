@@ -59,7 +59,7 @@ export function createVenueRouter(deps: VenueRouterDeps): Router {
         if (!parsed.success) {
           res
             .status(400)
-            .json({ error: { code: 'VALIDATION_ERROR', message: PAUSE_VALIDATION_MESSAGE } });
+            .json({ error: { code: 'validation_error', message: PAUSE_VALIDATION_MESSAGE } });
           return;
         }
         const { staff } = req as GuardedRequest;
