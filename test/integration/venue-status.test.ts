@@ -12,6 +12,7 @@ import { runMigrations } from '../../src/db/migrate.js';
 import { ROLE_IDS } from '../../src/db/seed/reference-data.js';
 import { removeFloorUser } from '../helpers/floor-user.js';
 import { seedLoginFixtures, clearLoginFixtures, VENUE_ID } from '../helpers/login-fixtures.js';
+import { loginCsrf } from '../helpers/login-csrf.js';
 
 // Venue status and pause / resume over HTTP, against a real MySQL.
 
@@ -95,6 +96,7 @@ function cookieValue(lines: string[], name: string): string | undefined {
 async function accessFor(email: string): Promise<string> {
   const res = await request(makeApp())
     .post(LOGIN)
+    .use(loginCsrf())
     .set('Origin', ORIGIN)
     .send({ email, password: PASSWORD });
   expect(res.status).toBe(200);
