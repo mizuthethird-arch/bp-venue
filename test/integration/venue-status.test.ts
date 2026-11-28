@@ -12,13 +12,12 @@ import { runMigrations } from '../../src/db/migrate.js';
 import { ROLE_IDS } from '../../src/db/seed/reference-data.js';
 import { removeFloorUser } from '../helpers/floor-user.js';
 import { seedLoginFixtures, clearLoginFixtures, VENUE_ID } from '../helpers/login-fixtures.js';
-import { loginCsrf } from '../helpers/login-csrf.js';
+import { accessTokenFor } from '../helpers/access-token.js';
 
 // Venue status and pause / resume over HTTP, against a real MySQL.
 
 const env = parseEnv(process.env);
 const ORIGIN = 'http://127.0.0.1:5283';
-const LOGIN = '/api/v1/staff/auth/login';
 const STATUS = '/api/v1/venue/status';
 const PAUSE = '/api/v1/venue/pause';
 const CSRF = 'venue-csrf';
@@ -77,30 +76,10 @@ const makeApp = (): ReturnType<typeof createApp> =>
     env: { ...env, CORS_ORIGINS: [ORIGIN] },
     logger,
     pool,
-    mailer: { send: () => Promise.resolve() },
   });
 
-function setCookies(res: { headers: Record<string, unknown> }): string[] {
-  const raw = res.headers['set-cookie'];
-  if (raw === undefined) return [];
-  if (Array.isArray(raw)) return raw.filter((v): v is string => typeof v === 'string');
-  return typeof raw === 'string' ? [raw] : [];
-}
-
-function cookieValue(lines: string[], name: string): string | undefined {
-  const line = lines.find((l) => l.startsWith(`${name}=`));
-  if (!line) return undefined;
-  return line.slice(name.length + 1).split(';')[0];
-}
-
-async function accessFor(email: string): Promise<string> {
-  const res = await request(makeApp())
-    .post(LOGIN)
-    .use(loginCsrf())
-    .set('Origin', ORIGIN)
-    .send({ email, password: PASSWORD });
-  expect(res.status).toBe(200);
-  return cookieValue(setCookies(res), 'bp_s_at') ?? '';
+function accessFor(email: string): Promise<string> {
+  return accessTokenFor(pool, env, email);
 }
 
 function status(access?: string): request.Test {
