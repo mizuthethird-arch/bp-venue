@@ -1,0 +1,103 @@
+import { createAuth, createLogger, type DbPool } from '@barpraza/service-kit';
+import { checkPermissionMatrix, startTestJwks, type TestJwks } from '@barpraza/testing';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildApp } from '../src/app.js';
+import type { VenueStatusService } from '../src/application/venue-status.service.js';
+import { loadVenueConfig } from '../src/config.js';
+import { broker, CSRF, ORIGIN, STAFF_ID, startIdentity, testApp, VENUE_ID, type Identity } from './helpers.js';
+
+const BODY = { accepting_orders: true, paused: false, pause: null, open_now: true, closes_at: null, demo_mode: true };
+const service = { status: vi.fn(), pause: vi.fn(), resume: vi.fn() };
+const pool = { query: () => Promise.resolve([[{ ok: 1 }], []]) } as unknown as DbPool;
+
+let identity: Identity;
+let jwks: TestJwks;
+let access: string;
+
+beforeAll(async () => {
+  identity = await startIdentity();
+  jwks = await startTestJwks();
+  access = await identity.sign(['orders.pause']);
+});
+afterAll(async () => {
+  await identity.close();
+  await jwks.close();
+});
+beforeEach(() => {
+  vi.clearAllMocks();
+  for (const call of [service.status, service.pause, service.resume]) call.mockResolvedValue(BODY);
+});
+
+const app = () => testApp(identity, pool, service as VenueStatusService);
+
+describe('venue routes', () => {
+  it.each([
+    [{ duration: '15m', reason: '' }, null],
+    [{ duration: '30m' }, null],
+    [{ duration: 'rest_of_day', reason: 'Fiesta' }, 'Fiesta'],
+  ])('passes %o to the service', async (body, reason) => {
+    await request(app())
+      .post('/api/v1/venue/pause')
+      .set('Origin', ORIGIN)
+      .set('X-CSRF-Token', CSRF)
+      .set('Cookie', `__Host-bp_s_at=${access}; __Host-bp_csrf=${CSRF}`)
+      .send(body);
+    expect(service.pause).toHaveBeenCalledWith(
+      expect.objectContaining({ venueId: VENUE_ID, staffId: STAFF_ID, name: 'Encargado Test' }),
+      { duration: body.duration, reason },
+    );
+  });
+
+  it('answers 500 without details when the service fails', async () => {
+    service.status.mockRejectedValueOnce(new Error('database is down'));
+    const res = await request(app()).get('/api/v1/venue/status').set('Cookie', `__Host-bp_s_at=${access}`);
+    expect(res.status).toBe(500);
+    expect(res.text).not.toContain('database is down');
+  });
+
+  it('answers /healthz and /readyz', async () => {
+    expect((await request(app()).get('/healthz')).status).toBe(200);
+    expect((await request(app()).get('/readyz')).status).toBe(200);
+  });
+
+  it('refuses every caller the contract of venue refuses', async () => {
+    const guarded = buildApp({
+      serviceName: 'bp-venue',
+      pool,
+      logger: createLogger('silent'),
+      broker,
+      service: service as VenueStatusService,
+      auth: createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer }),
+      staffCookie: 'bp_staff',
+      csrfCookie: 'bp_csrf',
+      csrfAllowedOrigins: [ORIGIN],
+    });
+    expect(await checkPermissionMatrix(guarded, 'venue', jwks)).toEqual([]);
+  });
+});
+
+describe('settings', () => {
+  const env = {
+    SERVICE_NAME: 'bp-venue',
+    DB_HOST: 'mysql',
+    DB_NAME: 'venue',
+    DB_USER: 'venue',
+    DB_PASSWORD: 'x',
+    RABBITMQ_URL: 'amqp://venue:venue@rabbitmq:5672/bp',
+    JWKS_URL: 'http://identity:3000/.well-known/jwks.json',
+    JWT_ISSUER: 'https://identity.barpraza.test',
+    CSRF_ALLOWED_ORIGINS: 'https://bp.localhost, https://other.test',
+  };
+
+  it('defaults the cookies to the __Host- names and splits the origins', () => {
+    const config = loadVenueConfig(env);
+    expect(config.STAFF_COOKIE).toBe('__Host-bp_s_at');
+    expect(config.CSRF_COOKIE).toBe('__Host-bp_csrf');
+    expect(config.CSRF_ALLOWED_ORIGINS).toEqual(['https://bp.localhost', 'https://other.test']);
+  });
+
+  it('refuses to start without the allowed origins', () => {
+    expect(() => loadVenueConfig({ ...env, CSRF_ALLOWED_ORIGINS: '' })).toThrow(/CSRF_ALLOWED_ORIGINS/);
+  });
+});
