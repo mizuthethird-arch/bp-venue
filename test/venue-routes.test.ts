@@ -68,6 +68,14 @@ describe('venue routes', () => {
     expect(res.text).not.toContain('database is down');
   });
 
+  it('refuses the token of a revoked session at once with 401 session_expired', async () => {
+    const revoked = await identity.sign(['orders.pause'], { sid: 'revoked' });
+    const res = await request(app()).get('/api/v1/venue/status').set('Cookie', `__Host-bp_s_at=${revoked}`);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('session_expired');
+    expect(service.status).not.toHaveBeenCalled();
+  });
+
   it('answers /healthz and /readyz', async () => {
     expect((await request(app()).get('/healthz')).status).toBe(200);
     expect((await request(app()).get('/readyz')).status).toBe(200);
@@ -101,6 +109,7 @@ describe('settings', () => {
     DB_PASSWORD: 'x',
     RABBITMQ_URL: 'amqp://venue:venue@rabbitmq:5672/bp',
     VENUE_ID: 'v',
+    VALKEY_URL: 'redis://valkey:6379',
     JWKS_URL: 'http://identity:3000/.well-known/jwks.json',
     JWT_ISSUER: 'https://identity.barpraza.test',
     CSRF_ALLOWED_ORIGINS: 'https://bp.localhost, https://other.test',

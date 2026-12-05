@@ -33,7 +33,12 @@ export async function startIdentity() {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
   return {
-    auth: createAuth({ jwksUrl: url, issuer: ISSUER, staffCookie: '__Host-bp_s_at' }),
+    auth: createAuth({
+      jwksUrl: url,
+      issuer: ISSUER,
+      staffCookie: '__Host-bp_s_at',
+      denylist: { has: (sessionId) => Promise.resolve(sessionId === 'revoked') },
+    }),
     sign: (permissions: string[], extra: Record<string, unknown> = { stf: STAFF_ID, name: 'Encargado Test' }) =>
       new SignJWT({ venue_id: VENUE_ID, role: 'owner', permissions, ...extra })
         .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
