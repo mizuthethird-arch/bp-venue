@@ -7,6 +7,8 @@ import {
   listenForShutdown,
 } from '@barpraza/service-kit';
 import { buildApp } from './app.js';
+import { createHoursService } from './application/hours.service.js';
+import { createSettingsService } from './application/settings.service.js';
 import { createVenueStatusService } from './application/venue-status.service.js';
 import { loadVenueConfig } from './config.js';
 
@@ -23,6 +25,8 @@ const app = buildApp({
   logger,
   broker,
   service: createVenueStatusService({ pool }),
+  hours: createHoursService({ pool }),
+  settings: createSettingsService({ pool }),
   auth: createAuth({ jwksUrl: config.JWKS_URL, issuer: config.JWT_ISSUER, staffCookie: config.STAFF_COOKIE }),
   staffCookie: config.STAFF_COOKIE,
   csrfCookie: config.CSRF_COOKIE,

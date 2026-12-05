@@ -3,6 +3,8 @@ import { checkPermissionMatrix, startTestJwks, type TestJwks } from '@barpraza/t
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { createHoursService } from '../src/application/hours.service.js';
+import { createSettingsService } from '../src/application/settings.service.js';
 import type { VenueStatusService } from '../src/application/venue-status.service.js';
 import { loadVenueConfig } from '../src/config.js';
 import { broker, CSRF, ORIGIN, STAFF_ID, startIdentity, testApp, VENUE_ID, type Identity } from './helpers.js';
@@ -68,6 +70,8 @@ describe('venue routes', () => {
       logger: createLogger('silent'),
       broker,
       service: service as VenueStatusService,
+      hours: createHoursService({ pool }),
+      settings: createSettingsService({ pool }),
       auth: createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer }),
       staffCookie: 'bp_staff',
       csrfCookie: 'bp_csrf',

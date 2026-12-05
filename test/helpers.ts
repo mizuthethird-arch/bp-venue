@@ -5,6 +5,8 @@ import { BAR_PRAZA_VENUE_ID } from '@barpraza/testing';
 import type { Express } from 'express';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { buildApp } from '../src/app.js';
+import { createHoursService } from '../src/application/hours.service.js';
+import { createSettingsService } from '../src/application/settings.service.js';
 import { createVenueStatusService, type VenueStatusService } from '../src/application/venue-status.service.js';
 
 export const ORIGIN = 'https://bp.localhost';
@@ -51,6 +53,8 @@ export function testApp(identity: Identity, pool: DbPool, service?: VenueStatusS
     logger: createLogger('silent'),
     broker,
     service: service ?? createVenueStatusService({ pool }),
+    hours: createHoursService({ pool }),
+    settings: createSettingsService({ pool }),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',

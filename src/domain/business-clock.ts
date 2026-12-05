@@ -66,7 +66,7 @@ export function shiftDate(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-function toMinutes(hhmm: string): number {
+export function toMinutes(hhmm: string): number {
   const [h = 0, m = 0] = hhmm.split(':').map(Number);
   return h * 60 + m;
 }
@@ -105,4 +105,12 @@ export function formatMadridIso(at: Date): string {
   const sign = '+';
   const abs = Math.abs(offset);
   return `${String(p.year)}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
+
+const CLOSE_OF_DAY_MINUTES = 2 * 60;
+
+/** The business date of an instant: until the 02:00 close, the night still belongs to the previous day. */
+export function businessDate(at: Date): string {
+  const clock = madridClock(at);
+  return clock.minutes < CLOSE_OF_DAY_MINUTES ? shiftDate(clock.date, -1) : clock.date;
 }
