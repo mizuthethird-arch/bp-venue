@@ -1,0 +1,21 @@
+DROP TABLE demo_codes;
+DROP TABLE tables;
+DROP TABLE zones;
+DROP TABLE faqs;
+DROP TABLE amenities;
+ALTER TABLE venues
+  DROP COLUMN slug,
+  DROP COLUMN legal_name,
+  DROP COLUMN tax_id,
+  DROP COLUMN address_line,
+  DROP COLUMN postal_code,
+  DROP COLUMN city,
+  DROP COLUMN country,
+  DROP COLUMN lat,
+  DROP COLUMN lng,
+  DROP COLUMN phone_e164,
+  DROP COLUMN maps_url,
+  DROP COLUMN instagram_url,
+  DROP COLUMN default_locale,
+  DROP COLUMN timezone,
+  DROP COLUMN updated_at;

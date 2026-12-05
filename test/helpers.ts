@@ -5,6 +5,9 @@ import { BAR_PRAZA_VENUE_ID } from '@barpraza/testing';
 import type { Express } from 'express';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { buildApp } from '../src/app.js';
+import { createDemoCodesService } from '../src/application/demo-codes.service.js';
+import { createInfoService } from '../src/application/info.service.js';
+import { createTablesService } from '../src/application/tables.service.js';
 import { createHoursService } from '../src/application/hours.service.js';
 import { createSettingsService } from '../src/application/settings.service.js';
 import { createVenueStatusService, type VenueStatusService } from '../src/application/venue-status.service.js';
@@ -45,6 +48,16 @@ export async function startIdentity() {
 
 export type Identity = Awaited<ReturnType<typeof startIdentity>>;
 
+/** The info, tables and demo code dependencies of the app. */
+export function infoDeps(pool: DbPool) {
+  return {
+    info: createInfoService({ pool }),
+    tables: createTablesService({ pool }),
+    demoCodes: createDemoCodesService({ pool }),
+    venueId: VENUE_ID,
+  };
+}
+
 /** The app under test, wired like main.ts. */
 export function testApp(identity: Identity, pool: DbPool, service?: VenueStatusService): Express {
   return buildApp({
@@ -55,6 +68,7 @@ export function testApp(identity: Identity, pool: DbPool, service?: VenueStatusS
     service: service ?? createVenueStatusService({ pool }),
     hours: createHoursService({ pool }),
     settings: createSettingsService({ pool }),
+    ...infoDeps(pool),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',

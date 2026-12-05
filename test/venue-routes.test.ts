@@ -7,7 +7,17 @@ import { createHoursService } from '../src/application/hours.service.js';
 import { createSettingsService } from '../src/application/settings.service.js';
 import type { VenueStatusService } from '../src/application/venue-status.service.js';
 import { loadVenueConfig } from '../src/config.js';
-import { broker, CSRF, ORIGIN, STAFF_ID, startIdentity, testApp, VENUE_ID, type Identity } from './helpers.js';
+import {
+  broker,
+  CSRF,
+  infoDeps,
+  ORIGIN,
+  STAFF_ID,
+  startIdentity,
+  testApp,
+  VENUE_ID,
+  type Identity,
+} from './helpers.js';
 
 const BODY = { accepting_orders: true, paused: false, pause: null, open_now: true, closes_at: null, demo_mode: true };
 const service = { status: vi.fn(), pause: vi.fn(), resume: vi.fn() };
@@ -72,6 +82,7 @@ describe('venue routes', () => {
       service: service as VenueStatusService,
       hours: createHoursService({ pool }),
       settings: createSettingsService({ pool }),
+      ...infoDeps(pool),
       auth: createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer }),
       staffCookie: 'bp_staff',
       csrfCookie: 'bp_csrf',
@@ -89,6 +100,7 @@ describe('settings', () => {
     DB_USER: 'venue',
     DB_PASSWORD: 'x',
     RABBITMQ_URL: 'amqp://venue:venue@rabbitmq:5672/bp',
+    VENUE_ID: 'v',
     JWKS_URL: 'http://identity:3000/.well-known/jwks.json',
     JWT_ISSUER: 'https://identity.barpraza.test',
     CSRF_ALLOWED_ORIGINS: 'https://bp.localhost, https://other.test',

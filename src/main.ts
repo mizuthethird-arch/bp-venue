@@ -7,6 +7,9 @@ import {
   listenForShutdown,
 } from '@barpraza/service-kit';
 import { buildApp } from './app.js';
+import { createDemoCodesService } from './application/demo-codes.service.js';
+import { createInfoService } from './application/info.service.js';
+import { createTablesService } from './application/tables.service.js';
 import { createHoursService } from './application/hours.service.js';
 import { createSettingsService } from './application/settings.service.js';
 import { createVenueStatusService } from './application/venue-status.service.js';
@@ -27,6 +30,10 @@ const app = buildApp({
   service: createVenueStatusService({ pool }),
   hours: createHoursService({ pool }),
   settings: createSettingsService({ pool }),
+  info: createInfoService({ pool }),
+  tables: createTablesService({ pool }),
+  demoCodes: createDemoCodesService({ pool }),
+  venueId: config.VENUE_ID,
   auth: createAuth({ jwksUrl: config.JWKS_URL, issuer: config.JWT_ISSUER, staffCookie: config.STAFF_COOKIE }),
   staffCookie: config.STAFF_COOKIE,
   csrfCookie: config.CSRF_COOKIE,
