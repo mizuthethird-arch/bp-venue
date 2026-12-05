@@ -1,0 +1,86 @@
+import type { DbPool } from '@barpraza/service-kit';
+import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
+
+export type Db = DbPool | PoolConnection;
+
+export interface SettingsRecord {
+  acceptingOrders: boolean;
+  demoMode: boolean;
+}
+
+export interface OpenPauseRecord {
+  resumeAt: Date | null;
+  reason: string | null;
+  byName: string;
+}
+
+export interface HoursRecord {
+  opensAt: string;
+  closesAt: string;
+  isOpen: boolean;
+}
+
+export interface NewPause {
+  id: string;
+  venueId: string;
+  resumeAt: Date | null;
+  reason: string | null;
+  staffId: string;
+  staffName: string;
+  at: Date;
+}
+
+/** Reads the venue settings. With `lock` the row stays locked until the transaction ends, so two writers take turns. */
+export async function findSettings(db: Db, venueId: string, lock = false): Promise<SettingsRecord | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT accepting_orders, demo_mode FROM venue_settings WHERE venue_id = ?${lock ? ' FOR UPDATE' : ''}`,
+    [venueId],
+  );
+  const row = rows[0];
+  return row ? { acceptingOrders: row['accepting_orders'] === 1, demoMode: row['demo_mode'] === 1 } : null;
+}
+
+export async function findOpenPause(db: Db, venueId: string): Promise<OpenPauseRecord | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT resume_at, reason, paused_by_name FROM order_pauses
+      WHERE venue_id = ? AND ended_at IS NULL
+      ORDER BY paused_at DESC
+      LIMIT 1`,
+    [venueId],
+  );
+  const row = rows[0];
+  return row ? { resumeAt: row['resume_at'], reason: row['reason'], byName: row['paused_by_name'] } : null;
+}
+
+export async function findHours(db: Db, venueId: string, weekday: number): Promise<HoursRecord | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT opens_at, closes_at, is_open FROM opening_hours
+      WHERE venue_id = ? AND weekday = ? AND applies_to = 'venue'`,
+    [venueId, weekday],
+  );
+  const row = rows[0];
+  return row
+    ? {
+        opensAt: String(row['opens_at']).slice(0, 5),
+        closesAt: String(row['closes_at']).slice(0, 5),
+        isOpen: row['is_open'] === 1,
+      }
+    : null;
+}
+
+export async function insertPause(db: Db, pause: NewPause): Promise<void> {
+  await db.query(
+    `INSERT INTO order_pauses (id, venue_id, paused_at, resume_at, reason, paused_by, paused_by_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [pause.id, pause.venueId, pause.at, pause.resumeAt, pause.reason, pause.staffId, pause.staffName],
+  );
+}
+
+/** Ends every open pause of the venue. */
+export async function endOpenPauses(db: Db, venueId: string, staffId: string, at: Date): Promise<void> {
+  await db.query('UPDATE order_pauses SET ended_at = ?, ended_by = ? WHERE venue_id = ? AND ended_at IS NULL', [
+    at,
+    staffId,
+    venueId,
+  ]);
+}
