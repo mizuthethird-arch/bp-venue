@@ -62,6 +62,7 @@ describe('openness and closing time in Madrid', () => {
       open_now: false,
       closes_at: null,
       demo_mode: true,
+      closed_reason: null,
     });
   });
 });
@@ -98,5 +99,14 @@ describe('hours that end the same day', () => {
     const body = await service(monday('12:30')).svc.status(VENUE_ID);
     expect(body.closes_at).toBe('2026-11-09T23:00:00+01:00');
     await db.pool.query("UPDATE opening_hours SET closes_at = '00:00:00' WHERE weekday IN (1, 2)");
+  });
+});
+
+describe('the small hours before opening', () => {
+  it('does not count a day that has not opened yet, even when its hours run past midnight', async () => {
+    await db.pool.query('UPDATE opening_hours SET is_open = 0 WHERE weekday = 4');
+    const body = await service(new Date('2026-11-13T00:30:00+01:00')).svc.status(VENUE_ID);
+    expect(body.open_now).toBe(false);
+    await db.pool.query('UPDATE opening_hours SET is_open = 1 WHERE weekday = 4');
   });
 });

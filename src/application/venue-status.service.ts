@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { createAudit, createOutbox, withTransaction, type DbPool } from '@barpraza/service-kit';
+import { withTransaction, type DbPool } from '@barpraza/service-kit';
 import type { PoolConnection } from 'mysql2/promise';
-import { formatMadridIso, isOpenAt, madridClock, madridInstant, shiftDate } from '../domain/business-clock.js';
+import {
+  businessDate,
+  formatMadridIso,
+  isOpenAt,
+  madridClock,
+  madridInstant,
+  shiftDate,
+  toMinutes,
+} from '../domain/business-clock.js';
+import { weekdayOf } from '../domain/hours.js';
+import { findClosureByDate } from '../infrastructure/hours.repository.js';
 import {
   endOpenPauses,
   findHours,
@@ -12,6 +22,9 @@ import {
   type HoursRecord,
   type OpenPauseRecord,
 } from '../infrastructure/venue-status.repository.js';
+import { audit, outboxOf, type Actor } from './events.js';
+
+export type { Actor } from './events.js';
 
 export type PauseDuration = '15m' | '30m' | 'rest_of_day';
 
@@ -28,19 +41,12 @@ export interface VenueStatusBody {
   open_now: boolean;
   closes_at: string | null;
   demo_mode: boolean;
+  closed_reason: 'closed_today' | null;
 }
 
 export interface VenueStatusDeps {
   pool: DbPool;
   now?: () => Date;
-}
-
-/** The staff member making a change, as read from the verified access token. */
-export interface Actor {
-  venueId: string;
-  staffId: string;
-  name: string;
-  requestId: string;
 }
 
 export interface VenueStatusService {
@@ -59,24 +65,35 @@ function runsPastMidnight(hours: HoursRecord): boolean {
   return hours.closesAt <= hours.opensAt;
 }
 
+/** The hours that rule a business date: its special closure when there is one, else the weekly hours. */
+async function hoursOn(db: Db, venueId: string, date: string): Promise<HoursRecord | null> {
+  const closure = await findClosureByDate(db, venueId, date);
+  if (closure === null) return findHours(db, venueId, weekdayOf(date));
+  return { opensAt: String(closure.opensAt), closesAt: String(closure.closesAt), isOpen: !closure.closedAllDay };
+}
+
 /**
  * The trading session open at this moment, if any: today's hours, or the part of
  * yesterday's hours that runs past midnight.
  */
 async function openSession(db: Db, venueId: string, at: Date): Promise<OpenSession | null> {
   const clock = madridClock(at);
-  const today = await findHours(db, venueId, clock.weekday);
-  if (today?.isOpen && isOpenAt(today.opensAt, today.closesAt, clock.minutes)) {
+  const today = await hoursOn(db, venueId, clock.date);
+  if (
+    today?.isOpen &&
+    clock.minutes >= toMinutes(today.opensAt) &&
+    isOpenAt(today.opensAt, today.closesAt, clock.minutes)
+  ) {
     return { date: clock.date, hours: today };
   }
-  const yesterdayWeekday = clock.weekday === 1 ? 7 : clock.weekday - 1;
-  const yesterday = await findHours(db, venueId, yesterdayWeekday);
+  const date = shiftDate(clock.date, -1);
+  const yesterday = await hoursOn(db, venueId, date);
   if (
     yesterday?.isOpen &&
     runsPastMidnight(yesterday) &&
     isOpenAt(yesterday.opensAt, yesterday.closesAt, clock.minutes + 24 * 60)
   ) {
-    return { date: shiftDate(clock.date, -1), hours: yesterday };
+    return { date, hours: yesterday };
   }
   return null;
 }
@@ -103,22 +120,13 @@ interface Change {
 
 /** Writes the venue.status event and the audit entry on the transaction of the change. */
 async function announce(tx: PoolConnection, actor: Actor, change: Change): Promise<void> {
-  const outbox = createOutbox({ producer: 'venue', venueId: actor.venueId });
-  await outbox.enqueue(tx, 'venue.status', {
+  await outboxOf(actor).enqueue(tx, 'venue.status', {
     venue_id: actor.venueId,
     accepting_orders: change.acceptingOrders,
     paused_until: change.pausedUntil?.toISOString() ?? null,
     reason: change.reason,
   });
-  await createAudit(outbox)(tx, {
-    actor_kind: 'staff',
-    actor_id: actor.staffId,
-    action: change.action,
-    entity: 'venue',
-    entity_id: actor.venueId,
-    data: change.auditData,
-    request_id: actor.requestId,
-  });
+  await audit(tx, actor, change.action, change.auditData);
 }
 
 /**
@@ -133,6 +141,7 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
     const settings = await findSettings(pool, venueId);
     const pause = inForce(await findOpenPause(pool, venueId), at);
     const session = await openSession(pool, venueId, at);
+    const closure = session === null ? await findClosureByDate(pool, venueId, businessDate(at)) : null;
     return {
       accepting_orders: settings?.acceptingOrders ?? true,
       paused: pause !== null,
@@ -147,6 +156,7 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
       open_now: session !== null,
       closes_at: session === null ? null : formatMadridIso(closingInstant(session)),
       demo_mode: settings?.demoMode ?? true,
+      closed_reason: closure?.closedAllDay ? 'closed_today' : null,
     };
   }
 
