@@ -181,8 +181,8 @@ importers:
   .:
     dependencies:
       '@barpraza/contracts':
-        specifier: 0.6.0
-        version: 0.6.0
+        specifier: 0.7.0
+        version: 0.7.0
       '@barpraza/service-kit':
         specifier: 0.9.1
         version: 0.9.1(@types/node@26.6.6)
@@ -200,8 +200,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@barpraza/testing':
-        specifier: 0.5.1
-        version: 0.5.1(@types/node@26.6.6)(bare-buffer@3.7.3)
+        specifier: 0.5.2
+        version: 0.5.2(@types/node@26.6.6)(bare-buffer@3.7.3)
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.15.0)
@@ -270,19 +270,19 @@ packages:
   '@barpraza/contracts@0.5.0':
     resolution: {integrity: sha512-D1XAiY4Id9nCxUSptbe54sAAaqamlTBwP2P9zM8d9+yS5eyv1pGSoh+KKMo/Qj7BHyLCaxtM7ILdRaLcMSSxUg==}
 
-  '@barpraza/contracts@0.6.0':
-    resolution: {integrity: sha512-Aip8Uxul/lxSSYpNk8Y4o1SRzChgNEeLUlumHgBdXNJuYm/6s4nuEPLFY825NmBPY1gHVSRdnUSKM4mryBDJHA==}
+  '@barpraza/contracts@0.7.0':
+    resolution: {integrity: sha512-0eJ+aDDUxqzYU2ZiZrKWK/bipdRLhr5uPFhhJ887P4pu6M3YPlaHM80lRoA2VuHwXzW8DoNBf0DXPRzEV663kQ==}
 
-  '@barpraza/service-kit@0.10.1':
-    resolution: {integrity: sha512-X79OJAJfnp6J3fPSdV3E1dIHOhm+DAUsqUqDvh7fBJAlDnHZNRcYgb40vMlF6jtFapTOr015pqL6PGe7ki0GLw==}
+  '@barpraza/service-kit@0.10.2':
+    resolution: {integrity: sha512-Ho3hJDeExFObR2Sd091+/ciff1pFaMpUkiqYc0wkqos0F7Hjq49Zi0hHbPRWOdFWiApqjGt5v0Qqw4vmsVtjXA==}
     hasBin: true
 
   '@barpraza/service-kit@0.9.1':
     resolution: {integrity: sha512-zIhIhU1KB+4LU0b4waElkpeFWNSCYIPtOYMH/pLyHbIeLtq58m0IbSGiFjnTeHyvgxsTmiNIPDr7vGE/+tuzAw==}
     hasBin: true
 
-  '@barpraza/testing@0.5.1':
-    resolution: {integrity: sha512-UwGTdJyh9NEwYjCRgm+0nLmQXqDHvg+K2JpWPfNZMrkB1oArsT+9HlQlwjng5izjlOkly9IpCQ9Vf6I+A8oUIA==}
+  '@barpraza/testing@0.5.2':
+    resolution: {integrity: sha512-nJIVnU63MPy8lt5VDFNRpddzOcS2SnIlpgM9ojNn0VYIjlp7dIridN83KjU114zVUCSd4uxhTFINSnyyBYjxOA==}
 
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
@@ -2495,13 +2495,13 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@barpraza/contracts@0.6.0':
+  '@barpraza/contracts@0.7.0':
     dependencies:
       zod: 4.6.7
 
-  '@barpraza/service-kit@0.10.1(@types/node@26.6.6)':
+  '@barpraza/service-kit@0.10.2(@types/node@26.6.6)':
     dependencies:
-      '@barpraza/contracts': 0.6.0
+      '@barpraza/contracts': 0.7.0
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/exporter-logs-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
@@ -2555,10 +2555,10 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@barpraza/testing@0.5.1(@types/node@26.6.6)(bare-buffer@3.7.3)':
+  '@barpraza/testing@0.5.2(@types/node@26.6.6)(bare-buffer@3.7.3)':
     dependencies:
-      '@barpraza/contracts': 0.6.0
-      '@barpraza/service-kit': 0.10.1(@types/node@26.6.6)
+      '@barpraza/contracts': 0.7.0
+      '@barpraza/service-kit': 0.10.2(@types/node@26.6.6)
       '@testcontainers/mysql': 12.2.2(bare-buffer@3.7.3)
       '@testcontainers/rabbitmq': 12.2.2(bare-buffer@3.7.3)
       ajv: 8.20.0

@@ -1,10 +1,16 @@
 import { createService, pingBroker, pingDb, type Broker, type DbPool } from '@barpraza/service-kit';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
+import type { DemoCodesService } from './application/demo-codes.service.js';
+import type { InfoService } from './application/info.service.js';
+import type { TablesService } from './application/tables.service.js';
 import type { HoursService } from './application/hours.service.js';
 import type { SettingsService } from './application/settings.service.js';
 import type { VenueStatusService } from './application/venue-status.service.js';
+import { registerDemoCodeRoutes } from './http/demo-codes.js';
 import { createGuards, type GuardDeps } from './http/guards.js';
+import { registerInfoRoutes } from './http/info.js';
+import { registerTableRoutes } from './http/tables.js';
 import { registerHoursRoutes } from './http/hours.js';
 import { registerSettingsRoutes } from './http/settings.js';
 import { registerVenueRoutes } from './http/venue.js';
@@ -17,6 +23,11 @@ export interface AppDeps extends GuardDeps {
   service: VenueStatusService;
   hours: HoursService;
   settings: SettingsService;
+  info: InfoService;
+  tables: TablesService;
+  demoCodes: DemoCodesService;
+  /** The venue the public routes answer for. */
+  venueId: string;
 }
 
 /** Builds bp-venue: the health routes of service-kit (/readyz checks MySQL and RabbitMQ) and the venue routes. */
@@ -31,6 +42,9 @@ export function buildApp(deps: AppDeps): Express {
       registerVenueRoutes(app, deps.service, guards);
       registerHoursRoutes(app, deps.hours, guards);
       registerSettingsRoutes(app, deps.settings, guards);
+      registerInfoRoutes(app, { service: deps.info, guards, venueId: deps.venueId });
+      registerTableRoutes(app, deps.tables, guards);
+      registerDemoCodeRoutes(app, deps.demoCodes, guards);
     },
   });
 }

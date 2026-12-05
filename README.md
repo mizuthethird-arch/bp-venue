@@ -14,6 +14,17 @@ Venue status, order pauses and the business clock of Bar Praza. Express 5 on `@b
 | `GET`, `POST /api/v1/venue/closures`, `DELETE /api/v1/venue/closures/{id}` | `hours.manage` (CSRF on changes) |
 | `PATCH /api/v1/venue/settings`                                             | `settings.manage` and CSRF       |
 
+| Route                                         | Who                                                 |
+| --------------------------------------------- | --------------------------------------------------- |
+| `GET /api/v1/venue`, `GET /api/v1/venue/faqs` | anyone, no session (never the tax id or legal name) |
+| `PATCH /api/v1/venue`                         | `settings.manage` and CSRF                          |
+| `PUT /api/v1/venue/faqs`                      | `content.manage` and CSRF                           |
+| `GET /api/v1/tables`                          | `orders.view`                                       |
+| `PUT /api/v1/tables`                          | `settings.manage` and CSRF                          |
+| `GET`, `POST /api/v1/demo-codes`              | `settings.manage` (CSRF on create)                  |
+
+The public routes answer for `VENUE_ID`. Demo codes are stored as SHA-256 hashes and shown once; they are accepted only while `demo_mode` is on.
+
 The contract is `openapi/venue.yaml` of `@barpraza/contracts` (see `openapi.link`). Every change writes its events (`venue.status`, `venue.hours_changed`) and its `audit.entry`, with the values before and after, to the outbox in the same transaction. A special closure rules its business date in place of the weekly hours; the business date changes at 02:00 in Europe/Madrid.
 
 The staff access token must carry `venue_id`, `role`, `permissions`, `stf` and `name`.
