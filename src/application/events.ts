@@ -1,5 +1,6 @@
 import { createAudit, createOutbox, type Outbox } from '@barpraza/service-kit';
 import type { PoolConnection } from 'mysql2/promise';
+import { insertAuditEntry } from '../infrastructure/audit.repository.js';
 
 /** The staff member making a change, as read from the verified access token. */
 export interface Actor {
@@ -20,15 +21,16 @@ export async function audit(
   action: string,
   data: Record<string, string>,
 ): Promise<void> {
-  await createAudit(outboxOf(actor))(tx, {
-    actor_kind: 'staff',
+  const entry = {
     actor_id: actor.staffId,
     action,
     entity: 'venue',
     entity_id: actor.venueId,
     data,
     request_id: actor.requestId,
-  });
+  };
+  await createAudit(outboxOf(actor))(tx, { actor_kind: 'staff', ...entry });
+  await insertAuditEntry(tx, { venue_id: actor.venueId, ...entry });
 }
 
 /** The before and after values of a change, as the audit log keeps them. */

@@ -7,6 +7,7 @@ import type { TablesService } from './application/tables.service.js';
 import type { HoursService } from './application/hours.service.js';
 import type { SettingsService } from './application/settings.service.js';
 import type { VenueStatusService } from './application/venue-status.service.js';
+import { registerAuditRoutes } from './http/audit.js';
 import { registerDemoCodeRoutes } from './http/demo-codes.js';
 import { createGuards, type GuardDeps } from './http/guards.js';
 import { registerInfoRoutes } from './http/info.js';
@@ -45,6 +46,7 @@ export function buildApp(deps: AppDeps): Express {
       registerInfoRoutes(app, { service: deps.info, guards, venueId: deps.venueId });
       registerTableRoutes(app, deps.tables, guards);
       registerDemoCodeRoutes(app, deps.demoCodes, guards);
+      registerAuditRoutes(app, { pool: deps.pool, guards });
     },
   });
 }
