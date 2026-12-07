@@ -14,6 +14,7 @@ export const PUBLIC_COLUMNS = [
   'phone_e164',
   'maps_url',
   'instagram_url',
+  'facebook_url',
   'default_locale',
   'timezone',
 ] as const;

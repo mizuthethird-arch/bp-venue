@@ -21,6 +21,8 @@ export type VenueUpdate = VenueChange & { amenities?: Amenity[] };
 export interface InfoService {
   /** What anyone may read: never the tax id or the legal name. */
   publicInfo(venueId: string): Promise<VenueBody | null>;
+  /** Every field, for those who may change them. */
+  profile(venueId: string): Promise<VenueBody | null>;
   change(actor: Actor, update: VenueUpdate): Promise<VenueBody | null>;
   faqs(venueId: string, filter: { published?: boolean; locale?: string }): Promise<Faq[]>;
   replaceFaqs(actor: Actor, faqs: Faq[]): Promise<Faq[]>;
@@ -40,6 +42,10 @@ export function createInfoService(deps: { pool: DbPool }): InfoService {
   return {
     publicInfo(venueId) {
       return load(pool, venueId, PUBLIC_COLUMNS);
+    },
+
+    profile(venueId) {
+      return load(pool, venueId, ADMIN_COLUMNS);
     },
 
     change(actor, update) {
