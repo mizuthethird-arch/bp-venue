@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDemoCodesService } from '../src/application/demo-codes.service.js';
 import { seedVenue } from '../src/infrastructure/seed.js';
-import { CSRF, ORIGIN, startIdentity, testApp, VENUE_ID, type Identity } from './helpers.js';
+import { CSRF, ORIGIN, STAFF_ID, startIdentity, testApp, VENUE_ID, type Identity } from './helpers.js';
 
 const VENUE = '/api/v1/venue';
 const FAQS = '/api/v1/venue/faqs';
@@ -65,6 +65,7 @@ describe('GET and PATCH /api/v1/venue', () => {
     phone_e164: '+34600111222',
     maps_url: 'https://maps.example.com/bar',
     instagram_url: 'https://instagram.com/barpraza',
+    facebook_url: 'https://facebook.com/barpraza',
     legal_name: 'Bar Praza SL',
     tax_id: 'B12345678',
     amenities: [
@@ -89,6 +90,27 @@ describe('GET and PATCH /api/v1/venue', () => {
     expect(Object.keys(res.body)).not.toContain('tax_id');
   });
 
+  it('answers every field to someone with settings.manage', async () => {
+    await call('patch', VENUE, owner).send(data);
+    const res = await call('get', `${VENUE}/profile`, owner);
+    expect(res.status).toBe(200);
+    expectMatchesOpenApi(res, 'venue', 'getVenueProfile');
+    expect(res.body).toMatchObject({ ...data, timezone: 'Europe/Madrid' });
+  });
+
+  it('keeps the profile from anyone without settings.manage', async () => {
+    expect((await call('get', `${VENUE}/profile`, floor)).status).toBe(403);
+    expect((await anonymous(`${VENUE}/profile`)).status).toBe(401);
+  });
+
+  it('answers 404 for the profile of a venue that does not exist', async () => {
+    const other = await identity.sign(['settings.manage'], {
+      stf: STAFF_ID,
+      venue_id: '99999999-9999-4999-8999-999999999999',
+    });
+    expect((await call('get', `${VENUE}/profile`, other)).status).toBe(404);
+  });
+
   it('audits the changed values before and after', async () => {
     await call('patch', VENUE, owner).send({ city: 'Ourense' });
     await call('patch', VENUE, owner).send({ city: 'Vigo' });
@@ -107,6 +129,7 @@ describe('GET and PATCH /api/v1/venue', () => {
     {},
     { maps_url: 'javascript:alert(1)' },
     { instagram_url: 'http://instagram.com/x' },
+    { facebook_url: 'http://facebook.com/x' },
     { phone_e164: '600 111 222' },
     { lat: 91 },
     { timezone: 'UTC' },

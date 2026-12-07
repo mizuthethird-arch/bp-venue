@@ -35,6 +35,7 @@ const update = z
       .nullable(),
     maps_url: link,
     instagram_url: link,
+    facebook_url: link,
     default_locale: locale,
     amenities: z
       .array(z.strictObject({ key: z.string().regex(/^[a-z0-9_]{1,20}$/), value_text: optional(200) }))
@@ -78,6 +79,12 @@ export function registerInfoRoutes(app: Express, { service, guards, venueId }: I
     res.json(venue);
   };
   app.get('/api/v1/venue', publicInfo);
+
+  app.get('/api/v1/venue/profile', guards.staff('settings.manage'), async (req, res) => {
+    const venue = await service.profile(actorOf(req, res, staffCookie).venueId);
+    if (venue === null) throw missing();
+    res.json(venue);
+  });
 
   app.patch('/api/v1/venue', guards.staff('settings.manage'), guards.csrf, async (req, res) => {
     const body = readBody(req, res, update, UPDATE_MESSAGE);

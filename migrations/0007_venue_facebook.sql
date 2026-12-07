@@ -1,0 +1,1 @@
+ALTER TABLE venues ADD COLUMN facebook_url VARCHAR(500) NULL;
