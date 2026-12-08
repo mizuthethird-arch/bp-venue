@@ -1,4 +1,4 @@
-import { createService, pingBroker, pingDb, type Broker, type DbPool } from '@barpraza/service-kit';
+import { createService, pingBroker, pingDb, type Broker, type createAuth, type DbPool } from '@barpraza/service-kit';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
 import type { DemoCodesService } from './application/demo-codes.service.js';
@@ -14,9 +14,13 @@ import { registerInfoRoutes } from './http/info.js';
 import { registerTableRoutes } from './http/tables.js';
 import { registerHoursRoutes } from './http/hours.js';
 import { registerSettingsRoutes } from './http/settings.js';
+import { registerRulesRoutes } from './http/rules.js';
+import type { RulesService } from './application/rules.service.js';
 import { registerVenueRoutes } from './http/venue.js';
 
 export interface AppDeps extends GuardDeps {
+  auth: Pick<ReturnType<typeof createAuth>, 'requireStaff' | 'requireService'>;
+  rules: RulesService;
   serviceName: string;
   pool: DbPool;
   logger: Logger;
@@ -46,6 +50,7 @@ export function buildApp(deps: AppDeps): Express {
       registerInfoRoutes(app, { service: deps.info, guards, venueId: deps.venueId });
       registerTableRoutes(app, deps.tables, guards);
       registerDemoCodeRoutes(app, deps.demoCodes, guards);
+      registerRulesRoutes(app, { service: deps.rules, auth: deps.auth, venueId: deps.venueId });
       registerAuditRoutes(app, { pool: deps.pool, guards });
     },
   });
