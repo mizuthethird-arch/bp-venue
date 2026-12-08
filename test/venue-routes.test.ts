@@ -95,6 +95,8 @@ describe('venue routes', () => {
       staffCookie: 'bp_staff',
       csrfCookie: 'bp_csrf',
       csrfAllowedOrigins: [ORIGIN],
+      jwksUrl: `${jwks.url}/jwks`,
+      jwtIssuer: jwks.issuer,
     });
     expect(await checkPermissionMatrix(guarded, 'venue', jwks)).toEqual([]);
   });

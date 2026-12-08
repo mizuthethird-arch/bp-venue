@@ -86,7 +86,7 @@ export function registerInfoRoutes(app: Express, { service, guards, venueId }: I
     res.json(venue);
   });
 
-  app.patch('/api/v1/venue', guards.staff('settings.manage'), guards.csrf, async (req, res) => {
+  app.patch('/api/v1/venue', guards.staff('settings.manage'), guards.csrf, guards.pin, async (req, res) => {
     const body = readBody(req, res, update, UPDATE_MESSAGE);
     if (body === null) return;
     const venue = await service.change(actorOf(req, res, staffCookie), body as VenueUpdate);

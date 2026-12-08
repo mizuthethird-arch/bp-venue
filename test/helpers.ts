@@ -32,7 +32,17 @@ export async function startIdentity() {
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+  const confirm = (claims: Record<string, unknown> = {}, expires = '2m') =>
+    new SignJWT({ stf: STAFF_ID, ...claims })
+      .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
+      .setIssuer(ISSUER)
+      .setAudience('pin-confirmation')
+      .setExpirationTime(expires)
+      .sign(privateKey);
   return {
+    url,
+    confirm,
+    proof: await confirm(),
     auth: createAuth({
       jwksUrl: url,
       issuer: ISSUER,
@@ -78,5 +88,7 @@ export function testApp(identity: Identity, pool: DbPool, service?: VenueStatusS
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',
     csrfAllowedOrigins: [ORIGIN],
+    jwksUrl: identity.url,
+    jwtIssuer: ISSUER,
   });
 }

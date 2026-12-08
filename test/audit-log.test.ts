@@ -37,6 +37,7 @@ function call(method: 'get' | 'patch', path: string, access: string) {
   return agent[method](path)
     .set('Origin', ORIGIN)
     .set('X-CSRF-Token', CSRF)
+    .set('X-Pin-Confirmation', identity.proof)
     .set('Cookie', `__Host-bp_s_at=${access}; __Host-bp_csrf=${CSRF}`);
 }
 
