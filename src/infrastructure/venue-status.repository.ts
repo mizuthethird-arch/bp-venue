@@ -14,6 +14,15 @@ export interface OpenPauseRecord {
   byName: string;
 }
 
+export interface PauseEntry {
+  id: string;
+  paused_at: string;
+  resume_at: string | null;
+  ended_at: string | null;
+  reason: string | null;
+  by: string;
+}
+
 export interface HoursRecord {
   opensAt: string;
   closesAt: string;
@@ -50,6 +59,24 @@ export async function findOpenPause(db: Db, venueId: string): Promise<OpenPauseR
   );
   const row = rows[0];
   return row ? { resumeAt: row['resume_at'], reason: row['reason'], byName: row['paused_by_name'] } : null;
+}
+
+/** The latest 50 pauses of the venue, newest first. */
+export async function listPauses(db: Db, venueId: string): Promise<PauseEntry[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id, paused_at, resume_at, ended_at, reason, paused_by_name FROM order_pauses
+      WHERE venue_id = ? ORDER BY paused_at DESC LIMIT 50`,
+    [venueId],
+  );
+  const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
+  return rows.map((row) => ({
+    id: String(row['id']),
+    paused_at: (row['paused_at'] as Date).toISOString(),
+    resume_at: iso(row['resume_at'] as Date | null),
+    ended_at: iso(row['ended_at'] as Date | null),
+    reason: row['reason'],
+    by: String(row['paused_by_name']),
+  }));
 }
 
 export async function findHours(db: Db, venueId: string, weekday: number): Promise<HoursRecord | null> {
