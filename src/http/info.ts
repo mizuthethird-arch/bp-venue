@@ -104,6 +104,10 @@ export function registerInfoRoutes(app: Express, { service, guards, venueId }: I
     res.json({ faqs: await service.faqs(venueId, filter) });
   });
 
+  app.get('/api/v1/venue/faqs/all', guards.staff('content.manage'), async (req, res) => {
+    res.json({ faqs: await service.faqs(actorOf(req, res, staffCookie).venueId, {}) });
+  });
+
   app.put('/api/v1/venue/faqs', guards.staff('content.manage'), guards.csrf, async (req, res) => {
     const body = readBody(req, res, faqList, FAQ_MESSAGE);
     if (body === null) return;

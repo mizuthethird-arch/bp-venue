@@ -18,9 +18,11 @@ import {
   findOpenPause,
   findSettings,
   insertPause,
+  listPauses,
   type Db,
   type HoursRecord,
   type OpenPauseRecord,
+  type PauseEntry,
 } from '../infrastructure/venue-status.repository.js';
 import { audit, outboxOf, type Actor } from './events.js';
 
@@ -53,6 +55,7 @@ export interface VenueStatusService {
   status(venueId: string): Promise<VenueStatusBody>;
   pause(actor: Actor, input: { duration: PauseDuration; reason: string | null }): Promise<VenueStatusBody>;
   resume(actor: Actor): Promise<VenueStatusBody>;
+  history(venueId: string): Promise<PauseEntry[]>;
 }
 
 interface OpenSession {
@@ -163,6 +166,10 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
   return {
     status(venueId) {
       return build(venueId, now());
+    },
+
+    history(venueId) {
+      return listPauses(pool, venueId);
     },
 
     async pause(actor, input) {

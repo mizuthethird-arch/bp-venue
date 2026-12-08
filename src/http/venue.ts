@@ -12,13 +12,17 @@ const pauseSchema = z.object({
   reason: z.string().max(200).optional(),
 });
 
-/** Registers GET /api/v1/venue/status and POST and DELETE /api/v1/venue/pause. Writes need orders.pause and CSRF. */
+/** Registers GET /api/v1/venue/status and GET /api/v1/venue/pauses (hours.manage) and POST and DELETE /api/v1/venue/pause. Writes need orders.pause and CSRF. */
 export function registerVenueRoutes(app: Express, service: VenueStatusService, guards: Guards): void {
   const { staffCookie } = guards;
   const canPause = guards.staff('orders.pause');
 
   app.get('/api/v1/venue/status', guards.staff(), async (req, res) => {
     res.json(await service.status(actorOf(req, res, staffCookie).venueId));
+  });
+
+  app.get('/api/v1/venue/pauses', guards.staff('hours.manage'), async (req, res) => {
+    res.json({ pauses: await service.history(actorOf(req, res, staffCookie).venueId) });
   });
 
   app.post('/api/v1/venue/pause', canPause, guards.csrf, async (req, res) => {
