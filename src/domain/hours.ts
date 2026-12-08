@@ -4,6 +4,8 @@ export interface DayHours {
   opensAt: string | null;
   closesAt: string | null;
   isOpen: boolean;
+  secondOpensAt: string | null;
+  secondClosesAt: string | null;
 }
 
 export interface HoursGroup {
@@ -17,7 +19,9 @@ const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 /** True when the day closes at or after midnight. */
 export function runsPastMidnight(day: DayHours): boolean {
-  return day.isOpen && String(day.closesAt) <= String(day.opensAt);
+  const opens = day.secondOpensAt ?? day.opensAt;
+  const closes = day.secondClosesAt ?? day.closesAt;
+  return day.isOpen && String(closes) <= String(opens);
 }
 
 /** ISO weekday of a YYYY-MM-DD date: 1 is Monday, 7 is Sunday. */
@@ -26,7 +30,9 @@ export function weekdayOf(date: string): number {
 }
 
 function textOf(day: DayHours): string {
-  return day.isOpen ? `${String(day.opensAt)}–${String(day.closesAt)}` : 'Cerrado';
+  if (!day.isOpen) return 'Cerrado';
+  const first = `${String(day.opensAt)}–${String(day.closesAt)}`;
+  return day.secondOpensAt === null ? first : `${first} · ${day.secondOpensAt}–${String(day.secondClosesAt)}`;
 }
 
 function labelOf(days: number[]): string {

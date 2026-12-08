@@ -21,6 +21,8 @@ function toDay(row: RowDataPacket): DayHours {
     opensAt: time(row['opens_at']),
     closesAt: time(row['closes_at']),
     isOpen: row['is_open'] === 1,
+    secondOpensAt: time(row['second_opens_at']),
+    secondClosesAt: time(row['second_closes_at']),
   };
 }
 
@@ -38,7 +40,7 @@ function toClosure(row: RowDataPacket): Closure {
 /** The weekly hours of the venue, Monday first. With `lock` the rows stay locked until the transaction ends. */
 export async function listWeek(db: Db, venueId: string, lock = false): Promise<DayHours[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT weekday, opens_at, closes_at, is_open FROM opening_hours
+    `SELECT weekday, opens_at, closes_at, is_open, second_opens_at, second_closes_at FROM opening_hours
       WHERE venue_id = ? AND applies_to = 'venue' ORDER BY weekday${lock ? ' FOR UPDATE' : ''}`,
     [venueId],
   );
@@ -47,10 +49,12 @@ export async function listWeek(db: Db, venueId: string, lock = false): Promise<D
 
 export async function saveDay(db: Db, venueId: string, day: DayHours): Promise<void> {
   await db.query(
-    `INSERT INTO opening_hours (id, venue_id, weekday, opens_at, closes_at, is_open)
-     VALUES (UUID(), ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE opens_at = VALUES(opens_at), closes_at = VALUES(closes_at), is_open = VALUES(is_open)`,
-    [venueId, day.weekday, day.opensAt, day.closesAt, day.isOpen],
+    `INSERT INTO opening_hours
+       (id, venue_id, weekday, opens_at, closes_at, is_open, second_opens_at, second_closes_at)
+     VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE opens_at = VALUES(opens_at), closes_at = VALUES(closes_at), is_open = VALUES(is_open),
+       second_opens_at = VALUES(second_opens_at), second_closes_at = VALUES(second_closes_at)`,
+    [venueId, day.weekday, day.opensAt, day.closesAt, day.isOpen, day.secondOpensAt, day.secondClosesAt],
   );
 }
 

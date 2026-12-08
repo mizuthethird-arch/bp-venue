@@ -26,7 +26,6 @@ export interface PauseEntry {
 export interface HoursRecord {
   opensAt: string;
   closesAt: string;
-  isOpen: boolean;
 }
 
 export interface NewPause {
@@ -79,20 +78,21 @@ export async function listPauses(db: Db, venueId: string): Promise<PauseEntry[]>
   }));
 }
 
-export async function findHours(db: Db, venueId: string, weekday: number): Promise<HoursRecord | null> {
+/** The shifts of a weekday in order: none when closed, two when the day has a break. */
+export async function findShifts(db: Db, venueId: string, weekday: number): Promise<HoursRecord[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT opens_at, closes_at, is_open FROM opening_hours
-      WHERE venue_id = ? AND weekday = ? AND applies_to = 'venue'`,
+    `SELECT opens_at, closes_at, second_opens_at, second_closes_at FROM opening_hours
+      WHERE venue_id = ? AND weekday = ? AND applies_to = 'venue' AND is_open = 1`,
     [venueId, weekday],
   );
   const row = rows[0];
-  return row
-    ? {
-        opensAt: String(row['opens_at']).slice(0, 5),
-        closesAt: String(row['closes_at']).slice(0, 5),
-        isOpen: row['is_open'] === 1,
-      }
-    : null;
+  if (!row) return [];
+  const shift = (opens: unknown, closes: unknown): HoursRecord => ({
+    opensAt: String(opens).slice(0, 5),
+    closesAt: String(closes).slice(0, 5),
+  });
+  const first = shift(row['opens_at'], row['closes_at']);
+  return row['second_opens_at'] === null ? [first] : [first, shift(row['second_opens_at'], row['second_closes_at'])];
 }
 
 export async function insertPause(db: Db, pause: NewPause): Promise<void> {

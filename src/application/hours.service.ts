@@ -19,6 +19,8 @@ export interface DayBody {
   opens_at: string | null;
   closes_at: string | null;
   is_open: boolean;
+  second_opens_at: string | null;
+  second_closes_at: string | null;
   past_midnight: boolean;
 }
 
@@ -56,6 +58,8 @@ function toDayBody(day: DayHours): DayBody {
     opens_at: day.opensAt,
     closes_at: day.closesAt,
     is_open: day.isOpen,
+    second_opens_at: day.secondOpensAt,
+    second_closes_at: day.secondClosesAt,
     past_midnight: runsPastMidnight(day),
   };
 }
@@ -72,7 +76,8 @@ function toClosureBody(closure: Closure): ClosureBody {
 }
 
 function sameHours(a: DayHours | undefined, b: DayHours): boolean {
-  return a !== undefined && a.isOpen === b.isOpen && a.opensAt === b.opensAt && a.closesAt === b.closesAt;
+  const keys = ['isOpen', 'opensAt', 'closesAt', 'secondOpensAt', 'secondClosesAt'] as const;
+  return a !== undefined && keys.every((key) => a[key] === b[key]);
 }
 
 async function announceDay(tx: PoolConnection, actor: Actor, weekday: number): Promise<void> {

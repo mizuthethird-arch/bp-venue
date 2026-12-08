@@ -14,7 +14,7 @@ import { weekdayOf } from '../domain/hours.js';
 import { findClosureByDate } from '../infrastructure/hours.repository.js';
 import {
   endOpenPauses,
-  findHours,
+  findShifts,
   findOpenPause,
   findSettings,
   insertPause,
@@ -68,37 +68,29 @@ function runsPastMidnight(hours: HoursRecord): boolean {
   return hours.closesAt <= hours.opensAt;
 }
 
-/** The hours that rule a business date: its special closure when there is one, else the weekly hours. */
-async function hoursOn(db: Db, venueId: string, date: string): Promise<HoursRecord | null> {
+/** The shifts that rule a business date: its special closure when there is one, else the weekly hours. */
+async function shiftsOn(db: Db, venueId: string, date: string): Promise<HoursRecord[]> {
   const closure = await findClosureByDate(db, venueId, date);
-  if (closure === null) return findHours(db, venueId, weekdayOf(date));
-  return { opensAt: String(closure.opensAt), closesAt: String(closure.closesAt), isOpen: !closure.closedAllDay };
+  if (closure === null) return findShifts(db, venueId, weekdayOf(date));
+  if (closure.closedAllDay) return [];
+  return [{ opensAt: String(closure.opensAt), closesAt: String(closure.closesAt) }];
 }
 
 /**
- * The trading session open at this moment, if any: today's hours, or the part of
- * yesterday's hours that runs past midnight.
+ * The trading session open at this moment, if any: one of today's shifts, or the part of
+ * yesterday's last shift that runs past midnight.
  */
 async function openSession(db: Db, venueId: string, at: Date): Promise<OpenSession | null> {
   const clock = madridClock(at);
-  const today = await hoursOn(db, venueId, clock.date);
-  if (
-    today?.isOpen &&
-    clock.minutes >= toMinutes(today.opensAt) &&
-    isOpenAt(today.opensAt, today.closesAt, clock.minutes)
-  ) {
-    return { date: clock.date, hours: today };
-  }
+  const today = (await shiftsOn(db, venueId, clock.date)).find(
+    (shift) => clock.minutes >= toMinutes(shift.opensAt) && isOpenAt(shift.opensAt, shift.closesAt, clock.minutes),
+  );
+  if (today) return { date: clock.date, hours: today };
   const date = shiftDate(clock.date, -1);
-  const yesterday = await hoursOn(db, venueId, date);
-  if (
-    yesterday?.isOpen &&
-    runsPastMidnight(yesterday) &&
-    isOpenAt(yesterday.opensAt, yesterday.closesAt, clock.minutes + 24 * 60)
-  ) {
-    return { date, hours: yesterday };
-  }
-  return null;
+  const yesterday = (await shiftsOn(db, venueId, date)).find(
+    (shift) => runsPastMidnight(shift) && isOpenAt(shift.opensAt, shift.closesAt, clock.minutes + 24 * 60),
+  );
+  return yesterday ? { date, hours: yesterday } : null;
 }
 
 function closingInstant(session: OpenSession): Date {

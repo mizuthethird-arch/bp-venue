@@ -116,6 +116,8 @@ describe('PUT /api/v1/venue/hours', () => {
       opens_at: null,
       closes_at: null,
       is_open: false,
+      second_opens_at: null,
+      second_closes_at: null,
       past_midnight: false,
     });
     expect(res.body.groups[0]).toMatchObject({ label: 'Lun', text: 'Cerrado' });
@@ -276,7 +278,7 @@ describe('a closure and the venue status', () => {
 
 describe('groupDays', () => {
   it('does not join days with a gap between them', () => {
-    const open = { opensAt: '12:00', closesAt: '23:00', isOpen: true };
+    const open = { opensAt: '12:00', closesAt: '23:00', isOpen: true, secondOpensAt: null, secondClosesAt: null };
     const groups = groupDays([
       { weekday: 1, ...open },
       { weekday: 3, ...open },
