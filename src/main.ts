@@ -47,6 +47,8 @@ const app = buildApp({
   staffCookie: config.STAFF_COOKIE,
   csrfCookie: config.CSRF_COOKIE,
   csrfAllowedOrigins: config.CSRF_ALLOWED_ORIGINS,
+  jwksUrl: config.JWKS_URL,
+  jwtIssuer: config.JWT_ISSUER,
 });
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT }, 'listening');

@@ -45,6 +45,7 @@ function call(method: 'get' | 'put' | 'post' | 'patch', path: string, access: st
   return agent[method](path)
     .set('Origin', ORIGIN)
     .set('X-CSRF-Token', CSRF)
+    .set('X-Pin-Confirmation', identity.proof)
     .set('Cookie', `__Host-bp_s_at=${access}; __Host-bp_csrf=${CSRF}`);
 }
 
@@ -151,7 +152,7 @@ describe('GET and PATCH /api/v1/venue', () => {
   });
 
   it('answers 404 when the venue does not exist', async () => {
-    const stranger = await identity.sign(['settings.manage'], { venue_id: 'other' });
+    const stranger = await identity.sign(['settings.manage'], { stf: STAFF_ID, venue_id: 'other' });
     expect((await call('patch', VENUE, stranger).send({ city: 'x' })).status).toBe(404);
     await db.pool.query('RENAME TABLE venues TO venues_away');
     await db.pool.query('CREATE TABLE venues LIKE venues_away');

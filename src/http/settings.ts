@@ -58,7 +58,7 @@ export function registerSettingsRoutes(app: Express, service: SettingsService, g
     if (body !== null) await save(req, res, body as SettingsChange);
   });
 
-  app.patch('/api/v1/venue/settings', guards.staff('settings.manage'), guards.csrf, async (req, res) => {
+  app.patch('/api/v1/venue/settings', guards.staff('settings.manage'), guards.csrf, guards.pin, async (req, res) => {
     const body = readBody(req, res, toggles, TOGGLES_MESSAGE);
     if (body === null) return;
     if (body.online_payment_enabled === true) {
