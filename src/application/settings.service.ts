@@ -1,5 +1,7 @@
 import { withTransaction, type DbPool } from '@barpraza/service-kit';
 import type { PoolConnection } from 'mysql2/promise';
+import { businessDate } from '../domain/business-clock.js';
+import { weekdayOf } from '../domain/hours.js';
 import {
   readSettings,
   updateSettings,
@@ -27,7 +29,25 @@ async function announceStatus(tx: PoolConnection, actor: Actor, settings: VenueS
   });
 }
 
-/** Ordering rules and toggles. A change of demo_mode or accepting_orders also announces venue.status. */
+const RULE_COLUMNS: readonly SettingColumn[] = [
+  'min_prep_minutes',
+  'last_order_before_close_min',
+  'slot_minutes',
+  'max_orders_per_slot',
+];
+
+async function announceRules(tx: PoolConnection, actor: Actor): Promise<void> {
+  await outboxOf(actor).enqueue(tx, 'venue.hours_changed', {
+    venue_id: actor.venueId,
+    weekday: weekdayOf(businessDate(new Date())),
+    applies_to: 'order_rules',
+  });
+}
+
+/**
+ * Ordering rules and toggles. A change of demo_mode or accepting_orders also announces venue.status,
+ * and a change of an ordering rule announces venue.hours_changed.
+ */
 export function createSettingsService(deps: { pool: DbPool }): SettingsService {
   const { pool } = deps;
 
@@ -47,6 +67,7 @@ export function createSettingsService(deps: { pool: DbPool }): SettingsService {
         if (changed.includes('demo_mode') || changed.includes('accepting_orders')) {
           await announceStatus(tx, actor, after, new Date());
         }
+        if (changed.some((key) => RULE_COLUMNS.includes(key))) await announceRules(tx, actor);
         const pick = (values: VenueSettings) => Object.fromEntries(changed.map((key) => [key, values[key]]));
         await audit(tx, actor, 'venue.settings_changed', beforeAndAfter(pick(before), pick(after)));
         return after;

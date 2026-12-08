@@ -13,6 +13,7 @@ import { createDemoCodesService } from './application/demo-codes.service.js';
 import { createInfoService } from './application/info.service.js';
 import { createTablesService } from './application/tables.service.js';
 import { createHoursService } from './application/hours.service.js';
+import { createRulesService } from './application/rules.service.js';
 import { createSettingsService } from './application/settings.service.js';
 import { createVenueStatusService } from './application/venue-status.service.js';
 import { loadVenueConfig } from './config.js';
@@ -34,6 +35,7 @@ const app = buildApp({
   service: createVenueStatusService({ pool }),
   hours: createHoursService({ pool }),
   settings: createSettingsService({ pool }),
+  rules: createRulesService({ pool }),
   info: createInfoService({ pool }),
   tables: createTablesService({ pool }),
   demoCodes: createDemoCodesService({ pool }),
