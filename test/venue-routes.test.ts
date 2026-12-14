@@ -20,7 +20,7 @@ import {
 } from './helpers.js';
 
 const BODY = { accepting_orders: true, paused: false, pause: null, open_now: true, closes_at: null, demo_mode: true };
-const service = { status: vi.fn(), pause: vi.fn(), resume: vi.fn() };
+const service = { status: vi.fn(), publicStatus: vi.fn(), pause: vi.fn(), resume: vi.fn() };
 const pool = { query: () => Promise.resolve([[{ ok: 1 }], []]) } as unknown as DbPool;
 
 let identity: Identity;

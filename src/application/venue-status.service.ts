@@ -46,6 +46,17 @@ export interface VenueStatusBody {
   closed_reason: 'closed_today' | null;
 }
 
+/** What the public site needs: no staff names and no reasons. */
+export interface PublicStatusBody {
+  accepting_orders: boolean;
+  paused_until: string | null;
+  open_now: boolean;
+  closes_at: string | null;
+  opens_at: string | null;
+  demo_mode: boolean;
+  closed_reason: 'closed_today' | null;
+}
+
 export interface VenueStatusDeps {
   pool: DbPool;
   now?: () => Date;
@@ -53,6 +64,7 @@ export interface VenueStatusDeps {
 
 export interface VenueStatusService {
   status(venueId: string): Promise<VenueStatusBody>;
+  publicStatus(venueId: string): Promise<PublicStatusBody>;
   pause(actor: Actor, input: { duration: PauseDuration; reason: string | null }): Promise<VenueStatusBody>;
   resume(actor: Actor): Promise<VenueStatusBody>;
   history(venueId: string): Promise<PauseEntry[]>;
@@ -155,9 +167,30 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
     };
   }
 
+  /** The next opening of today: the first shift that starts after now, in Madrid time. */
+  async function nextOpening(venueId: string, at: Date): Promise<string | null> {
+    const clock = madridClock(at);
+    const next = (await shiftsOn(pool, venueId, clock.date)).find((shift) => toMinutes(shift.opensAt) > clock.minutes);
+    return next === undefined ? null : formatMadridIso(madridInstant(clock.date, next.opensAt));
+  }
+
   return {
     status(venueId) {
       return build(venueId, now());
+    },
+
+    async publicStatus(venueId) {
+      const at = now();
+      const full = await build(venueId, at);
+      return {
+        accepting_orders: full.accepting_orders && !full.paused,
+        paused_until: full.pause?.until ?? null,
+        open_now: full.open_now,
+        closes_at: full.closes_at,
+        opens_at: full.open_now ? null : await nextOpening(venueId, at),
+        demo_mode: full.demo_mode,
+        closed_reason: full.closed_reason,
+      };
     },
 
     history(venueId) {
