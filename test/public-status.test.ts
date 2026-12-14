@@ -79,7 +79,15 @@ describe('GET /api/v1/venue/public-status', () => {
     const res = await request(testApp(identity, db.pool)).get('/api/v1/venue/public-status');
     expect(res.status).toBe(200);
     expectMatchesOpenApi(res, 'venue', 'venuePublicStatus');
-    expect(Object.keys(res.body).sort()).toEqual(['accepting_orders', 'closed_reason', 'closes_at', 'demo_mode', 'open_now', 'opens_at', 'paused_until']);
+    expect(Object.keys(res.body).sort()).toEqual([
+      'accepting_orders',
+      'closed_reason',
+      'closes_at',
+      'demo_mode',
+      'open_now',
+      'opens_at',
+      'paused_until',
+    ]);
     expect(res.headers['cache-control']).toBe('public, max-age=10');
   });
 });
