@@ -66,8 +66,8 @@ describe('the public status of the venue', () => {
 
   it('says closed_today for a special closure and has no opening', async () => {
     await db.pool.query(
-      "INSERT INTO special_closures (id, venue_id, closure_date, closed_all_day, reason) VALUES (UUID(), ?, '2026-11-09', 1, 'Fiesta')",
-      [VENUE_ID],
+      "INSERT INTO special_closures (id, venue_id, date, closed_all_day, note, created_by) VALUES (UUID(), ?, '2026-11-09', 1, 'Fiesta', ?)",
+      [VENUE_ID, STAFF_ID],
     );
     const body = await service(monday('09:00')).publicStatus(VENUE_ID);
     expect(body).toMatchObject({ open_now: false, opens_at: null, closed_reason: 'closed_today' });

@@ -44,7 +44,7 @@ export function buildApp(deps: AppDeps): Express {
     pingBroker: () => pingBroker(deps.broker),
     routes: (app) => {
       const guards = createGuards(deps);
-      registerVenueRoutes(app, deps.service, guards);
+      registerVenueRoutes(app, deps.service, guards, deps.venueId);
       registerHoursRoutes(app, deps.hours, guards);
       registerSettingsRoutes(app, deps.settings, guards);
       registerInfoRoutes(app, { service: deps.info, guards, venueId: deps.venueId });
