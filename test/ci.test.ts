@@ -82,3 +82,12 @@ describe('pnpm 12 everywhere', () => {
     expect(readFileSync('scripts/docker-test.sh', 'utf8')).toContain(`pnpm@${pnpmVersion}`);
   });
 });
+
+describe('Dockerfile runtime stage', () => {
+  const dockerfile = readFileSync('Dockerfile', 'utf8');
+  const runtime = dockerfile.slice(dockerfile.indexOf('AS runtime'));
+
+  it.each(['bsdutils', 'libc-bin', 'libmount1'])('upgrades %s, which Trivy flags in the base image', (name) => {
+    expect(runtime).toMatch(new RegExp(String.raw`--only-upgrade[^\n]*\b${name}\b`));
+  });
+});
