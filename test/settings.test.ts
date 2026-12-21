@@ -153,13 +153,14 @@ describe('PATCH /api/v1/venue/settings', () => {
     expect(await events('audit.entry')).toHaveLength(1);
   });
 
-  it('refuses to turn on online payment with 409 not_available and changes nothing', async () => {
-    const res = await call('patch', SETTINGS, owner).send({ online_payment_enabled: true, demo_mode: false });
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('not_available');
+  it('lets the owner turn online payment on and off', async () => {
+    const res = await call('patch', SETTINGS, owner).send({ online_payment_enabled: true });
+    expect(res.status).toBe(200);
+    expect(res.body.online_payment_enabled).toBe(true);
     expectMatchesOpenApi(res, 'venue', 'patchVenueSettings');
-    expect((await call('get', SETTINGS, floor)).body.demo_mode).toBe(true);
-    expect((await call('patch', SETTINGS, owner).send({ online_payment_enabled: false })).status).toBe(200);
+    expect(
+      (await call('patch', SETTINGS, owner).send({ online_payment_enabled: false })).body.online_payment_enabled,
+    ).toBe(false);
   });
 
   it.each([{}, { demo_mode: 'no' }, { min_prep_minutes: 30 }, { 'demo_mode = 1, venue_id': true }])(

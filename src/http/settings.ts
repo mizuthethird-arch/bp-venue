@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { SettingsService } from '../application/settings.service.js';
 import type { SettingsChange } from '../infrastructure/settings.repository.js';
 import { actorOf } from './actor.js';
-import { readBody, refuse } from './body.js';
+import { readBody } from './body.js';
 import type { Guards } from './guards.js';
 
 const notEmpty = (value: object): boolean => Object.keys(value).length > 0;
@@ -61,10 +61,6 @@ export function registerSettingsRoutes(app: Express, service: SettingsService, g
   app.patch('/api/v1/venue/settings', guards.staff('settings.manage'), guards.csrf, guards.pin, async (req, res) => {
     const body = readBody(req, res, toggles, TOGGLES_MESSAGE);
     if (body === null) return;
-    if (body.online_payment_enabled === true) {
-      refuse(res, 409, 'not_available', 'Online payment is not available yet');
-      return;
-    }
     await save(req, res, body as SettingsChange);
   });
 }
