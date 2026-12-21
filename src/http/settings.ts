@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { SettingsService } from '../application/settings.service.js';
 import type { SettingsChange } from '../infrastructure/settings.repository.js';
 import { actorOf } from './actor.js';
-import { readBody, refuse } from './body.js';
+import { readBody } from './body.js';
 import type { Guards } from './guards.js';
 
 const notEmpty = (value: object): boolean => Object.keys(value).length > 0;

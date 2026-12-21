@@ -101,8 +101,8 @@ describe('GET /api/v1/venue/public-status', () => {
       'closed_reason',
       'closes_at',
       'demo_mode',
-      'open_now',
       'online_payment_enabled',
+      'open_now',
       'opens_at',
       'paused_until',
     ]);
