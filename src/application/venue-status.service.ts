@@ -55,6 +55,7 @@ export interface PublicStatusBody {
   opens_at: string | null;
   demo_mode: boolean;
   closed_reason: 'closed_today' | null;
+  online_payment_enabled: boolean;
 }
 
 export interface VenueStatusDeps {
@@ -182,6 +183,7 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
     async publicStatus(venueId) {
       const at = now();
       const full = await build(venueId, at);
+      const settings = await findSettings(pool, venueId);
       return {
         accepting_orders: full.accepting_orders && !full.paused,
         paused_until: full.pause?.until ?? null,
@@ -190,6 +192,7 @@ export function createVenueStatusService(deps: VenueStatusDeps): VenueStatusServ
         opens_at: full.open_now ? null : await nextOpening(venueId, at),
         demo_mode: full.demo_mode,
         closed_reason: full.closed_reason,
+        online_payment_enabled: settings?.onlinePaymentEnabled ?? false,
       };
     },
 

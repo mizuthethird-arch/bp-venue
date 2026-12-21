@@ -41,6 +41,7 @@ describe('the public status of the venue', () => {
       opens_at: '2026-11-09T12:00:00+01:00',
       demo_mode: true,
       closed_reason: null,
+      online_payment_enabled: false,
     });
   });
 
@@ -74,6 +75,22 @@ describe('the public status of the venue', () => {
   });
 });
 
+describe('online payment in the public status', () => {
+  it('says the checkout offers paying online once the owner turns it on', async () => {
+    await db.pool.query('UPDATE venue_settings SET online_payment_enabled = 1 WHERE venue_id = ?', [VENUE_ID]);
+    try {
+      expect((await service(monday('13:00')).publicStatus(VENUE_ID)).online_payment_enabled).toBe(true);
+    } finally {
+      await db.pool.query('UPDATE venue_settings SET online_payment_enabled = 0 WHERE venue_id = ?', [VENUE_ID]);
+    }
+  });
+
+  it('says no online payment for a venue with no settings row', async () => {
+    const other = '99999999-9999-4999-8999-999999999999';
+    expect((await service(monday('13:00')).publicStatus(other)).online_payment_enabled).toBe(false);
+  });
+});
+
 describe('GET /api/v1/venue/public-status', () => {
   it('answers anyone without a session and matches the contract', async () => {
     const res = await request(testApp(identity, db.pool)).get('/api/v1/venue/public-status');
@@ -85,6 +102,7 @@ describe('GET /api/v1/venue/public-status', () => {
       'closes_at',
       'demo_mode',
       'open_now',
+      'online_payment_enabled',
       'opens_at',
       'paused_until',
     ]);

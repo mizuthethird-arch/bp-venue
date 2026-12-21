@@ -6,6 +6,7 @@ export type Db = DbPool | PoolConnection;
 export interface SettingsRecord {
   acceptingOrders: boolean;
   demoMode: boolean;
+  onlinePaymentEnabled: boolean;
 }
 
 export interface OpenPauseRecord {
@@ -41,11 +42,17 @@ export interface NewPause {
 /** Reads the venue settings. With `lock` the row stays locked until the transaction ends, so two writers take turns. */
 export async function findSettings(db: Db, venueId: string, lock = false): Promise<SettingsRecord | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT accepting_orders, demo_mode FROM venue_settings WHERE venue_id = ?${lock ? ' FOR UPDATE' : ''}`,
+    `SELECT accepting_orders, demo_mode, online_payment_enabled FROM venue_settings WHERE venue_id = ?${lock ? ' FOR UPDATE' : ''}`,
     [venueId],
   );
   const row = rows[0];
-  return row ? { acceptingOrders: row['accepting_orders'] === 1, demoMode: row['demo_mode'] === 1 } : null;
+  return row
+    ? {
+        acceptingOrders: row['accepting_orders'] === 1,
+        demoMode: row['demo_mode'] === 1,
+        onlinePaymentEnabled: row['online_payment_enabled'] === 1,
+      }
+    : null;
 }
 
 export async function findOpenPause(db: Db, venueId: string): Promise<OpenPauseRecord | null> {
