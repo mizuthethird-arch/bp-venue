@@ -158,7 +158,9 @@ describe('PATCH /api/v1/venue/settings', () => {
     expect(res.status).toBe(200);
     expect(res.body.online_payment_enabled).toBe(true);
     expectMatchesOpenApi(res, 'venue', 'patchVenueSettings');
-    expect((await call('patch', SETTINGS, owner).send({ online_payment_enabled: false })).body.online_payment_enabled).toBe(false);
+    expect(
+      (await call('patch', SETTINGS, owner).send({ online_payment_enabled: false })).body.online_payment_enabled,
+    ).toBe(false);
   });
 
   it.each([{}, { demo_mode: 'no' }, { min_prep_minutes: 30 }, { 'demo_mode = 1, venue_id': true }])(
