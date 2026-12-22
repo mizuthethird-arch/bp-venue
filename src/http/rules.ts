@@ -8,7 +8,7 @@ export interface RulesRouteDeps {
   venueId: string;
 }
 
-const refuseCookies: RequestHandler = (req, _res, next) => {
+export const refuseCookies: RequestHandler = (req, _res, next) => {
   if (req.headers.cookie !== undefined) throw new AppError('forbidden', 'Forbidden');
   next();
 };
