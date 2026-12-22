@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { withTransaction, type DbPool } from '@barpraza/service-kit';
-import { listZones, replaceZones, type Table, type Zone } from '../infrastructure/tables.repository.js';
+import {
+  findTable,
+  listZones,
+  replaceZones,
+  type Table,
+  type TableInZone,
+  type Zone,
+} from '../infrastructure/tables.repository.js';
 import { audit, beforeAndAfter, type Actor } from './events.js';
 
 export type NewTable = Omit<Table, 'id'> & { id?: string | undefined };
@@ -8,6 +15,8 @@ export type NewZone = { id?: string | undefined; name: string; tables: NewTable[
 
 export interface TablesService {
   zones(venueId: string): Promise<Zone[]>;
+  /** One table of the venue with the name of its zone, also when it is not in use. */
+  find(venueId: string, id: string): Promise<TableInZone | null>;
   /** Replaces the floor. Answers null when an id is not one of this venue or appears twice. */
   replace(actor: Actor, zones: NewZone[]): Promise<Zone[] | null>;
 }
@@ -24,6 +33,10 @@ export function createTablesService(deps: { pool: DbPool }): TablesService {
   return {
     zones(venueId) {
       return listZones(pool, venueId);
+    },
+
+    find(venueId, id) {
+      return findTable(pool, venueId, id);
     },
 
     replace(actor, zones) {

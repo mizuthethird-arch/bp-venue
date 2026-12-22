@@ -14,6 +14,7 @@ import { registerInfoRoutes } from './http/info.js';
 import { registerTableRoutes } from './http/tables.js';
 import { registerHoursRoutes } from './http/hours.js';
 import { registerSettingsRoutes } from './http/settings.js';
+import { registerInternalTableRoutes } from './http/internal-tables.js';
 import { registerRulesRoutes } from './http/rules.js';
 import type { RulesService } from './application/rules.service.js';
 import { registerVenueRoutes } from './http/venue.js';
@@ -51,6 +52,7 @@ export function buildApp(deps: AppDeps): Express {
       registerTableRoutes(app, deps.tables, guards);
       registerDemoCodeRoutes(app, deps.demoCodes, guards);
       registerRulesRoutes(app, { service: deps.rules, auth: deps.auth, venueId: deps.venueId });
+      registerInternalTableRoutes(app, { service: deps.tables, auth: deps.auth, venueId: deps.venueId });
       registerAuditRoutes(app, { pool: deps.pool, guards });
     },
   });
