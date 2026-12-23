@@ -62,13 +62,18 @@ const WEEK_MESSAGE =
   'days must list the seven weekdays once; an open day needs opens_at and closes_at as HH:MM; a second shift starts after the first closes';
 const CLOSURE_MESSAGE = 'a closure needs a date from today on, and opens_at and closes_at unless closed all day';
 
-/** Registers the weekly hours and special closure routes. Changes need hours.manage and CSRF. */
-export function registerHoursRoutes(app: Express, service: HoursService, guards: Guards): void {
+/** Registers the weekly hours and special closure routes. Changes need hours.manage and CSRF. Anyone can read public-hours. */
+export function registerHoursRoutes(app: Express, service: HoursService, guards: Guards, venueId: string): void {
   const { staffCookie } = guards;
   const canManage = guards.staff('hours.manage');
 
   app.get('/api/v1/venue/hours', guards.staff(), async (req, res) => {
     res.json(await service.hours(actorOf(req, res, staffCookie).venueId));
+  });
+
+  app.get('/api/v1/venue/public-hours', async (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json(await service.publicHours(venueId));
   });
 
   app.put('/api/v1/venue/hours', canManage, guards.csrf, async (req, res) => {

@@ -39,10 +39,17 @@ export interface HoursBody {
   upcoming_closures: ClosureBody[];
 }
 
+export interface PublicHoursBody {
+  weekly: Omit<DayBody, 'past_midnight'>[];
+  closures: Omit<ClosureBody, 'id' | 'note'>[];
+}
+
 export type NewClosure = Omit<Closure, 'id'>;
 
 export interface HoursService {
   hours(venueId: string): Promise<HoursBody>;
+  /** The week and the coming closures for the public site, without ids or internal notes. */
+  publicHours(venueId: string): Promise<PublicHoursBody>;
   /** Saves the whole week and announces each day that changed. */
   replaceWeek(actor: Actor, week: DayHours[]): Promise<HoursBody>;
   closures(venueId: string): Promise<ClosureBody[]>;
@@ -105,6 +112,26 @@ export function createHoursService(deps: { pool: DbPool; now?: () => Date }): Ho
   return {
     hours,
     closures,
+
+    async publicHours(venueId) {
+      const { weekly, upcoming_closures } = await hours(venueId);
+      return {
+        weekly: weekly.map(({ weekday, is_open, opens_at, closes_at, second_opens_at, second_closes_at }) => ({
+          weekday,
+          is_open,
+          opens_at,
+          closes_at,
+          second_opens_at,
+          second_closes_at,
+        })),
+        closures: upcoming_closures.map(({ date, closed_all_day, opens_at, closes_at }) => ({
+          date,
+          closed_all_day,
+          opens_at,
+          closes_at,
+        })),
+      };
+    },
 
     async replaceWeek(actor, week) {
       await withTransaction(pool, async (tx) => {
