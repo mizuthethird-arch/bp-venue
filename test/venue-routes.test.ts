@@ -115,6 +115,9 @@ describe('settings', () => {
     JWKS_URL: 'http://identity:3000/.well-known/jwks.json',
     JWT_ISSUER: 'https://identity.barpraza.test',
     CSRF_ALLOWED_ORIGINS: 'https://bp.localhost, https://other.test',
+    IDENTITY_URL: 'http://identity:3000',
+    OPS_URL: 'http://ops:3000',
+    SERVICE_CLIENT_SECRET: 'x',
   };
 
   it('defaults the cookies to the __Host- names and splits the origins', () => {

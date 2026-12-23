@@ -6,6 +6,7 @@ import type { Express } from 'express';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { buildApp } from '../src/app.js';
 import { createDemoCodesService } from '../src/application/demo-codes.service.js';
+import type { GoogleListingService } from '../src/application/google-listing.service.js';
 import { createInfoService } from '../src/application/info.service.js';
 import { createTablesService } from '../src/application/tables.service.js';
 import { createRulesService } from '../src/application/rules.service.js';
@@ -72,18 +73,30 @@ export async function startIdentity() {
 
 export type Identity = Awaited<ReturnType<typeof startIdentity>>;
 
-/** The info, tables and demo code dependencies of the app. */
+const noListing: GoogleListingService = {
+  state: () => Promise.resolve({ status: 'disabled', last_synced_at: null, last_error: null }),
+  sync: () => Promise.resolve(null),
+  syncIfChanged: () => Promise.resolve(),
+};
+
+/** The info, tables, demo code and Google listing dependencies of the app. */
 export function infoDeps(pool: DbPool) {
   return {
     info: createInfoService({ pool }),
     tables: createTablesService({ pool }),
     demoCodes: createDemoCodesService({ pool }),
+    googleListing: noListing,
     venueId: VENUE_ID,
   };
 }
 
 /** The app under test, wired like main.ts. */
-export function testApp(identity: Identity, pool: DbPool, service?: VenueStatusService): Express {
+export function testApp(
+  identity: Identity,
+  pool: DbPool,
+  service?: VenueStatusService,
+  googleListing: GoogleListingService = noListing,
+): Express {
   return buildApp({
     serviceName: 'bp-venue',
     pool,
@@ -93,6 +106,7 @@ export function testApp(identity: Identity, pool: DbPool, service?: VenueStatusS
     hours: createHoursService({ pool }),
     settings: createSettingsService({ pool }),
     ...infoDeps(pool),
+    googleListing,
     auth: identity.auth,
     rules: createRulesService({ pool }),
     staffCookie: '__Host-bp_s_at',
