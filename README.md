@@ -23,6 +23,17 @@ Venue status, order pauses and the business clock of Bar Praza. Express 5 on `@b
 | `PUT /api/v1/tables`                          | `settings.manage` and CSRF                          |
 | `GET`, `POST /api/v1/demo-codes`              | `settings.manage` (CSRF on create)                  |
 
+| Route                                            | Who                            |
+| ------------------------------------------------ | ------------------------------ |
+| `GET /api/v1/integrations/google-business`       | `integrations.manage`          |
+| `POST /api/v1/integrations/google-business/sync` | `integrations.manage` and CSRF |
+
+## Hours on Google
+
+Every 30 seconds the service compares the hours and coming closures with the last ones Google took, and sends them when they differ. When Google refuses it waits 1, 2, 4 minutes and so on, up to an hour. The flag `venue.google_hours` of bp-ops turns it on. Settings: `GOOGLE_BUSINESS_URL` (the location), `GOOGLE_BUSINESS_TOKEN`, `IDENTITY_URL`, `OPS_URL` and `SERVICE_CLIENT_SECRET_FILE`. The default is WireMock.
+
+## Notes
+
 The public routes answer for `VENUE_ID`. Demo codes are stored as SHA-256 hashes and shown once; they are accepted only while `demo_mode` is on.
 
 The contract is `openapi/venue.yaml` of `@barpraza/contracts` (see `openapi.link`). Every change writes its events (`venue.status`, `venue.hours_changed`) and its `audit.entry`, with the values before and after, to the outbox in the same transaction. A special closure rules its business date in place of the weekly hours; the business date changes at 02:00 in Europe/Madrid.
