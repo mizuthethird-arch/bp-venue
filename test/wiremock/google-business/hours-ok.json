@@ -1,0 +1,17 @@
+{
+  "name": "Google Business takes the hours of the location",
+  "priority": 5,
+  "request": {
+    "method": "PATCH",
+    "urlPath": "/google-business/v1/locations/dev"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "name": "locations/dev"
+    }
+  }
+}

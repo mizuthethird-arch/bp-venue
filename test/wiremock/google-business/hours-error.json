@@ -1,0 +1,26 @@
+{
+  "name": "Google Business refuses too many changes",
+  "priority": 1,
+  "request": {
+    "method": "PATCH",
+    "urlPath": "/google-business/v1/locations/dev",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer error-case"
+      }
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "error": {
+        "code": 429,
+        "message": "Quota exceeded.",
+        "status": "RESOURCE_EXHAUSTED"
+      }
+    }
+  }
+}
