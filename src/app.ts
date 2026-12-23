@@ -46,7 +46,7 @@ export function buildApp(deps: AppDeps): Express {
     routes: (app) => {
       const guards = createGuards(deps);
       registerVenueRoutes(app, deps.service, guards, deps.venueId);
-      registerHoursRoutes(app, deps.hours, guards);
+      registerHoursRoutes(app, deps.hours, guards, deps.venueId);
       registerSettingsRoutes(app, deps.settings, guards);
       registerInfoRoutes(app, { service: deps.info, guards, venueId: deps.venueId });
       registerTableRoutes(app, deps.tables, guards);
