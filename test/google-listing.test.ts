@@ -190,13 +190,13 @@ describe('the sync', () => {
 });
 
 describe('the routes', () => {
-  const agent = () => request(testApp(identity, db.pool, undefined, service()));
-  const call = async (method: 'get' | 'post', path: string, permission = 'integrations.manage') =>
-    agent()
-      [method](path)
+  const call = async (method: 'get' | 'post', path: string, permission = 'integrations.manage') => {
+    const agent = request(testApp(identity, db.pool, undefined, service()));
+    return agent[method](path)
       .set('Origin', ORIGIN)
       .set('X-CSRF-Token', CSRF)
       .set('Cookie', `__Host-bp_s_at=${await identity.sign([permission])}; __Host-bp_csrf=${CSRF}`);
+  };
 
   it('answers the state and sends the hours now', async () => {
     const before = await call('get', PATH);
